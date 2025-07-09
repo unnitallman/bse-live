@@ -1,103 +1,104 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useState } from 'react';
+import BseIndexChart from '../components/BseIndexChart';
+
+interface PriceData {
+  date: string;
+  close: number;
+}
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [symbol, setSymbol] = useState('INFY');
+  const [range, setRange] = useState(30);
+  const [data, setData] = useState<PriceData[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(`/api/bse-index?symbol=${encodeURIComponent(symbol)}&range=${range}`);
+        const json = await res.json();
+        console.log('API response:', json);
+        if (json.error) {
+          setError(json.details || 'Failed to fetch data');
+          setData([]);
+        } else if (Array.isArray(json.prices)) {
+          setData(json.prices.map((item: { date: string; close: number }) => ({ date: item.date, close: item.close })));
+        } else {
+          setError('No data available. Raw response: ' + JSON.stringify(json));
+          setData([]);
+        }
+      } catch {
+        setError('Failed to fetch data');
+        setData([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, [symbol, range]);
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center p-4 sm:p-8 bg-gray-50 dark:bg-gray-900">
+      <h1 className="text-2xl sm:text-3xl font-bold mb-6 text-center">Stock Price Chart</h1>
+      <form
+        className="flex flex-col sm:flex-row gap-4 mb-8 items-center justify-center"
+        onSubmit={e => { e.preventDefault(); }}
+      >
+        <label className="flex flex-col text-sm font-medium">
+          Index Symbol
+          <select
+            className="mt-1 px-2 py-1 rounded border border-gray-300 dark:bg-gray-800 dark:text-white"
+            value={symbol}
+            onChange={e => setSymbol(e.target.value)}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+            <option value="INFY">Infosys (INFY)</option>
+            <option value="TCS.NS">TCS (TCS.NS)</option>
+            <option value="RELIANCE.NS">Reliance Industries (RELIANCE.NS)</option>
+            <option value="HDFCBANK.NS">HDFC Bank (HDFCBANK.NS)</option>
+            <option value="ICICIBANK.NS">ICICI Bank (ICICIBANK.NS)</option>
+            <option value="HINDUNILVR.NS">Hindustan Unilever (HINDUNILVR.NS)</option>
+            <option value="ITC.NS">ITC (ITC.NS)</option>
+            <option value="SBIN.NS">State Bank of India (SBIN.NS)</option>
+            <option value="BHARTIARTL.NS">Bharti Airtel (BHARTIARTL.NS)</option>
+            <option value="AXISBANK.NS">Axis Bank (AXISBANK.NS)</option>
+            <option value="ASIANPAINT.NS">Asian Paints (ASIANPAINT.NS)</option>
+            <option value="MARUTI.NS">Maruti Suzuki (MARUTI.NS)</option>
+            <option value="SUNPHARMA.NS">Sun Pharmaceutical (SUNPHARMA.NS)</option>
+            <option value="WIPRO.NS">Wipro (WIPRO.NS)</option>
+            <option value="ULTRACEMCO.NS">UltraTech Cement (ULTRACEMCO.NS)</option>
+            <option value="TATAMOTORS.NS">Tata Motors (TATAMOTORS.NS)</option>
+            <option value="NESTLEIND.NS">Nestle India (NESTLEIND.NS)</option>
+            <option value="POWERGRID.NS">Power Grid (POWERGRID.NS)</option>
+            <option value="^BSESN">BSE SENSEX (^BSESN)</option>
+            <option value="^NSEI">NIFTY 50 (^NSEI)</option>
+            <option value="^NSEBANK">NIFTY BANK (^NSEBANK)</option>
+            <option value="^CNXIT">NIFTY IT (^CNXIT)</option>
+          </select>
+        </label>
+        <label className="flex flex-col text-sm font-medium">
+          Days
+          <input
+            type="number"
+            min={1}
+            max={365}
+            className="mt-1 px-2 py-1 rounded border border-gray-300 dark:bg-gray-800 dark:text-white w-24"
+            value={range}
+            onChange={e => setRange(Number(e.target.value))}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        </label>
+      </form>
+      {error && <div className="text-red-600 dark:text-red-400 mb-4">{error}</div>}
+      <div className="w-full max-w-3xl bg-white dark:bg-gray-800 rounded-lg shadow p-4">
+        <BseIndexChart
+          data={loading ? [] : data}
+          symbol={symbol}
+          title={`Last ${range} days: ${symbol}`}
+        />
+      </div>
     </div>
   );
 }
